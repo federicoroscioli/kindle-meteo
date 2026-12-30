@@ -1,0 +1,9 @@
+# Everything is private unless it is listed here
+/*
+!/.gitignore
+!/.github
+!/README.md
+!/code
+/code/*
+!/code/01_meteo_image.R
+.DS_Store

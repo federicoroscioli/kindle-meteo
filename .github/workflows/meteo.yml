@@ -1,0 +1,51 @@
+# Makes the weather image every morning and puts it in the branch "immagine",
+# where the Kindle downloads it at 6:30 Italian time.
+name: Meteo
+
+on:
+  schedule:
+    # Times are UTC: 4:17 and 5:07 in winter, 5:17 and 6:07 in summer.
+    # Two runs, because GitHub sometimes starts late or skips one.
+    - cron: "17 3 * * *"
+    - cron: "7 4 * * *"
+  workflow_dispatch:   # button to run it by hand
+
+permissions:
+  contents: write      # needed to save the image in the repository
+
+jobs:
+  meteo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Ready-made Ubuntu packages: much faster than installing from CRAN.
+      # The Liberation font has the same letter widths as Helvetica on the Mac.
+      - name: Install R
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends r-base-core r-cran-jsonlite r-cran-png fonts-liberation
+
+      - name: Make the image
+        env:
+          METEO_LAT: ${{ secrets.METEO_LAT }}
+          METEO_LON: ${{ secrets.METEO_LON }}
+          METEO_ALT: ${{ secrets.METEO_ALT }}
+        run: |
+          mkdir -p output
+          Rscript code/01_meteo_image.R
+
+      # The branch is rewritten every day with one commit only, so the
+      # repository does not grow with old images.
+      - name: Save the image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd output
+          git init -b immagine
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add meteo.png meteo.txt
+          git commit -m "Meteo $(cat meteo.txt)"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" immagine
