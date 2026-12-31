@@ -4,9 +4,11 @@ name: Meteo
 
 on:
   schedule:
-    # Times are UTC: 4:17 and 5:07 in winter, 5:17 and 6:07 in summer.
-    # Two runs, because GitHub sometimes starts late or skips one.
-    - cron: "17 3 * * *"
+    # Times are UTC. In Italy: 2:23, 3:23, 4:23 and 5:07 in winter, one hour
+    # later in summer. Four runs, because GitHub sometimes starts late or skips
+    # some: each run replaces the image, so one success is enough.
+    # Not at the start of the hour, when GitHub is busiest.
+    - cron: "23 1,2,3 * * *"
     - cron: "7 4 * * *"
   workflow_dispatch:   # button to run it by hand
 
